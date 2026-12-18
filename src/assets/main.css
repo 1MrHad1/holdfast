@@ -1,0 +1,269 @@
+/* ---------------------------------------------------------------------------
+   Tokens. Every colour, duration and easing in the app comes from here, so a
+   change of mind is one edit rather than a grep.
+--------------------------------------------------------------------------- */
+
+:root {
+  color-scheme: light dark;
+
+  --ink: #0f1721;
+  --ink-2: #44525f;
+  --ink-3: #6b7a88;
+  --paper: #f7f8f9;
+  --surface: #ffffff;
+  --line: #e2e6ea;
+  --line-strong: #c9d1d8;
+
+  --accent: #0f766e;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6f4f1;
+
+  --warn: #92610a;
+  --warn-soft: #fdf3dd;
+  --danger: #a3271f;
+  --danger-soft: #fdeceb;
+  --good: #156043;
+  --good-soft: #e4f3ec;
+  --muted-soft: #eef1f3;
+
+  --focus: #1d4ed8;
+
+  --radius: 10px;
+  --radius-sm: 7px;
+  --radius-lg: 16px;
+
+  --shadow-1:
+    0 1px 2px rgb(15 23 33 / 0.05), 0 1px 3px rgb(15 23 33 / 0.06);
+  --shadow-2: 0 10px 30px -12px rgb(15 23 33 / 0.22);
+
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --fast: 140ms;
+  --base: 220ms;
+  --slow: 380ms;
+
+  --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+  --sans:
+    ui-sans-serif, -apple-system, 'Segoe UI', Inter, system-ui, 'Helvetica Neue', sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #e9eef3;
+    --ink-2: #a7b4c0;
+    --ink-3: #7d8c99;
+    --paper: #0d1218;
+    --surface: #151c24;
+    --line: #253039;
+    --line-strong: #35434f;
+
+    --accent: #2dd4bf;
+    --accent-ink: #06231f;
+    --accent-soft: #15302e;
+
+    --warn: #f3c969;
+    --warn-soft: #2e2611;
+    --danger: #f8a099;
+    --danger-soft: #35191a;
+    --good: #6ee7b7;
+    --good-soft: #0f2b22;
+    --muted-soft: #1d262f;
+
+    --focus: #7aa2ff;
+    --shadow-2: 0 10px 30px -12px rgb(0 0 0 / 0.6);
+  }
+}
+
+/* --------------------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  font-weight: 650;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+/* One focus style, visible on every background, never removed. */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* --------------------------------------------------------------------------- */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.shell {
+  max-width: 1120px;
+  margin-inline: auto;
+  padding: 0 20px 72px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
+}
+
+.num {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* Buttons ------------------------------------------------------------------ */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 14px;
+  font-weight: 560;
+  cursor: pointer;
+  transition:
+    background var(--fast) var(--ease),
+    border-color var(--fast) var(--ease),
+    transform var(--fast) var(--ease);
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--ink-3);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.btn--primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+  border-color: var(--accent);
+}
+
+.btn--danger {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 36%, transparent);
+  background: var(--danger-soft);
+}
+
+.btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink-2);
+}
+
+.btn--ghost:hover:not(:disabled) {
+  background: var(--muted-soft);
+  border-color: transparent;
+}
+
+/* Motion ------------------------------------------------------------------- */
+
+.fade-enter-active,
+.fade-leave-active {
+  transition:
+    opacity var(--base) var(--ease),
+    transform var(--base) var(--ease);
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+.pop-enter-active {
+  transition:
+    opacity var(--base) var(--ease),
+    transform var(--base) var(--ease);
+}
+
+.pop-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+/*
+  Reduced motion is not a degraded app, it is a still one. Everything still
+  appears, it just stops moving while it does.
+*/
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .fade-enter-from,
+  .fade-leave-to,
+  .pop-enter-from {
+    transform: none;
+  }
+}
