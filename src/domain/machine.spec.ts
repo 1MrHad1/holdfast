@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { apply, availableCommands, reviewTimeLeft, settle } from './machine'
 import { createContract, DAY_MS } from './create'
-import type { Contract, Command } from './types'
+import type { Contract, Command, Decision, Refusal } from './types'
 
 const T0 = 1_700_000_000_000
 
@@ -25,6 +25,20 @@ function run(contract: Contract, steps: Array<[Command, number]>): Contract {
     }
     return d.contract
   }, contract)
+}
+
+/**
+ * Narrow a Decision to a Refusal by throwing rather than by an early return.
+ *
+ * The `expect(d.ok).toBe(false); if (d.ok) return` idiom narrows the type but
+ * puts every following assertion behind a branch, so a decision that wrongly
+ * succeeded would skip the assertions and the test would pass green.
+ */
+function refused(decision: Decision): Refusal {
+  if (decision.ok) {
+    throw new Error(`expected a refusal, got ${decision.contract.state}`)
+  }
+  return decision
 }
 
 const fund: Command = { name: 'fund', actor: 'client' }
@@ -134,10 +148,7 @@ describe('a silence is not a yes', () => {
   })
 
   it('refuses a decision that arrives late, and names the real state', () => {
-    const late = apply(delivered(), { name: 'approve', actor: 'client' }, closes + 1)
-
-    expect(late.ok).toBe(false)
-    if (late.ok) return
+    const late = refused(apply(delivered(), { name: 'approve', actor: 'client' }, closes + 1))
     expect(late.reason).toBe('TERMINAL')
     expect(late.state).toBe('AUTO_RELEASED')
     expect(late.message).toContain('auto released')
@@ -154,17 +165,13 @@ describe('a silence is not a yes', () => {
 
 describe('guards', () => {
   it('refuses the wrong role and says who may act', () => {
-    const d = apply(fresh(), { name: 'fund', actor: 'freelancer' }, T0)
-    expect(d.ok).toBe(false)
-    if (d.ok) return
+    const d = refused(apply(fresh(), { name: 'fund', actor: 'freelancer' }, T0))
     expect(d.reason).toBe('WRONG_ROLE')
     expect(d.message).toContain('client')
   })
 
   it('refuses the wrong state and names the state it is in', () => {
-    const d = apply(fresh(), { name: 'approve', actor: 'client' }, T0)
-    expect(d.ok).toBe(false)
-    if (d.ok) return
+    const d = refused(apply(fresh(), { name: 'approve', actor: 'client' }, T0))
     expect(d.reason).toBe('WRONG_STATE')
     expect(d.message).toContain('a draft')
   })
@@ -179,9 +186,7 @@ describe('guards', () => {
     }
     c = run(c, [[deliver, T0]])
 
-    const d = apply(c, { name: 'requestChanges', actor: 'client' }, T0)
-    expect(d.ok).toBe(false)
-    if (d.ok) return
+    const d = refused(apply(c, { name: 'requestChanges', actor: 'client' }, T0))
     expect(d.reason).toBe('REVISION_LIMIT')
     expect(d.message).toMatch(/approve|dispute/i)
     // and the client is not stuck
@@ -225,9 +230,7 @@ describe('guards', () => {
       [fund, T0],
       [deliver, T0],
     ])
-    const d = apply(delivered, { name: 'dispute', actor: 'client' }, T0 + 3 * DAY_MS + 1)
-    expect(d.ok).toBe(false)
-    if (d.ok) return
+    const d = refused(apply(delivered, { name: 'dispute', actor: 'client' }, T0 + 3 * DAY_MS + 1))
     expect(d.state).toBe('AUTO_RELEASED')
   })
 })
@@ -303,10 +306,12 @@ describe('the audit log', () => {
 
     expect(c.audit).toHaveLength(5)
     expect(new Set(c.audit.map((e) => e.id)).size).toBe(5)
-    // every entry's `from` is the previous entry's `to`
-    c.audit.forEach((entry, i) => {
-      if (i > 0) expect(entry.from).toBe(c.audit[i - 1]!.to)
-    })
+
+    // The log is a chain: every entry starts where the one before it ended,
+    // so there is no gap where a transition happened without a line.
+    expect(c.audit.slice(1).map((e) => e.from)).toEqual(
+      c.audit.slice(0, -1).map((e) => e.to),
+    )
   })
 
   it('refuses do not touch the log', () => {

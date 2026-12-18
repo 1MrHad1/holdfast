@@ -68,7 +68,7 @@ describe('optimistic concurrency', () => {
   it('rejects a write made against a stale version and hands back the truth', async () => {
     await sendCommand(fund, T0)
 
-    const stale = sendCommand(
+    const thrown = await sendCommand(
       {
         contractId: 'x1',
         command: { name: 'deliver', actor: 'freelancer' },
@@ -76,19 +76,18 @@ describe('optimistic concurrency', () => {
         idempotencyKey: 'key-stale',
       },
       T0,
-    )
+    ).catch((error: unknown) => error)
 
-    await expect(stale).rejects.toBeInstanceOf(ConflictError)
-    await stale.catch((e: ConflictError) => {
-      expect(e.current.version).toBe(1)
-      expect(e.current.state).toBe('FUNDED')
-    })
+    expect(thrown).toBeInstanceOf(ConflictError)
+    const conflict = thrown as ConflictError
+    expect(conflict.current.version).toBe(1)
+    expect(conflict.current.state).toBe('FUNDED')
   })
 })
 
 describe('refusals travel as refusals', () => {
   it('surfaces the machine refusal rather than a generic failure', async () => {
-    const bad = sendCommand(
+    const thrown = await sendCommand(
       {
         contractId: 'x1',
         command: { name: 'approve', actor: 'client' },
@@ -96,13 +95,12 @@ describe('refusals travel as refusals', () => {
         idempotencyKey: 'key-bad',
       },
       T0,
-    )
+    ).catch((error: unknown) => error)
 
-    await expect(bad).rejects.toBeInstanceOf(RefusedError)
-    await bad.catch((e: RefusedError) => {
-      expect(e.refusal.reason).toBe('WRONG_STATE')
-      expect(e.refusal.state).toBe('DRAFT')
-    })
+    expect(thrown).toBeInstanceOf(RefusedError)
+    const refused = thrown as RefusedError
+    expect(refused.refusal.reason).toBe('WRONG_STATE')
+    expect(refused.refusal.state).toBe('DRAFT')
   })
 
   it('does not record a refused command in the ledger', async () => {
